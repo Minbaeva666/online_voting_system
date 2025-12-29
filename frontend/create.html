@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Create Survey</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+    }
+    label, input, button {
+      display: block;
+      margin-bottom: 15px;
+      width: 100%;
+      font-size: 16px;
+    }
+    #qr-container {
+      margin-top: 20px;
+      border-top: 1px solid #ccc;
+      padding-top: 20px;
+    }
+    #qr-code {
+      max-width: 200px;
+      display: block;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Create Survey</h1>
+  <label for="question">Your question (Yes/No):</label>
+  <input type="text" id="question" placeholder="Enter your question" />
+  <button id="create-btn">Create Survey</button>
+
+  <div id="qr-container" style="display:none;">
+    <h2>Scan this QR code to vote</h2>
+    <img id="qr-code" src="" alt="QR Code" />
+    <button id="download-btn">Download QR Code</button>
+    <p>Or share this link: <a id="vote-link" href="#" target="_blank"></a></p>
+    <p>See results here: <a id="result-link" href="#" target="_blank"></a></p>
+  </div>
+
+  <script>
+    const createBtn = document.getElementById('create-btn');
+    const questionInput = document.getElementById('question');
+    const qrContainer = document.getElementById('qr-container');
+    const qrCodeImg = document.getElementById('qr-code');
+    const downloadBtn = document.getElementById('download-btn');
+    const voteLink = document.getElementById('vote-link');
+    const resultLink = document.getElementById('result-link');
+
+    createBtn.addEventListener('click', () => {
+      const question = questionInput.value.trim();
+      if (!question) {
+        alert('Please enter a question.');
+        return;
+      }
+
+      fetch('/survey', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ question })
+      })
+      .then(res => res.json())
+      .then(data => {
+        const voteUrl = `http://localhost:3000/vote.html?id=${data.id}`;
+        const resultUrl = `http://localhost:3000${data.resultUrl}`;
+
+        QRCode.toDataURL(voteUrl, { width: 300 }, (err, url) => {
+          if (err) {
+            alert('Failed to generate QR code.');
+            console.error(err);
+            return;
+          }
+
+          qrCodeImg.src = url;
+          voteLink.href = voteUrl;
+          voteLink.textContent = voteUrl;
+          resultLink.href = resultUrl;
+          resultLink.textContent = resultUrl;
+          qrContainer.style.display = 'block';
+        });
+      })
+      .catch(err => {
+        console.error('Error creating survey:', err);
+        alert('Failed to create survey.');
+      });
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.href = qrCodeImg.src;
+      link.download = 'qr-code.png';
+      link.click();
+    });
+  </script>
+</body>
+</html>

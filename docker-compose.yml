@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  web1:
+    image: my-project
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: web1
+    networks:
+      - frontend_net
+      - backend_net
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/mydatabase
+      - PORT=3000
+    volumes:
+      - ./backend:/cloud_computing_2025
+      - /cloud_computing_2025/node_modules
+    working_dir: /cloud_computing_2025
+    command: node index.js
+    depends_on:
+      - mongo
+
+  web2:
+    image: my-project
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: web2
+    networks:
+      - frontend_net
+      - backend_net
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/mydatabase
+      - PORT=3000
+    volumes:
+      - ./backend:/cloud_computing_2025
+      - /cloud_computing_2025/node_modules
+    working_dir: /cloud_computing_2025
+    command: node index.js
+    depends_on:
+      - mongo
+
+  mongo:
+    image: my-mongo
+    build:
+      context: .
+      dockerfile: mongo.Dockerfile
+
+    container_name: mongo
+    restart: always
+    networks:
+      - backend_net
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  haproxy:
+    image: my-haproxy
+    build:
+      context: .
+      dockerfile: haproxy.Dockerfile
+    ports:
+      - "3000:80"
+    networks:
+      - frontend_net
+
+networks:
+  frontend_net:
+  backend_net:
+
+volumes:
+  mongo-data:

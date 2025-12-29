@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Survey Results</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 600px; margin: auto; }
+    #question { font-size: 1.2em; margin-bottom: 20px; }
+    canvas { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <h1>Survey Results</h1>
+  <p id="question">Loading question...</p>
+  <canvas id="resultsChart" width="400" height="200"></canvas>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const surveyId = urlParams.get('id');
+    const questionEl = document.getElementById('question');
+    const ctx = document.getElementById('resultsChart').getContext('2d');
+
+    if (!surveyId) {
+      questionEl.textContent = 'Survey ID missing in URL';
+    } else {
+      fetch(`/results/${surveyId}`)
+        .then(res => res.json())
+        .then(data => {
+          questionEl.textContent = data.question;
+
+          const chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: ['Yes', 'No'],
+              datasets: [{
+                label: 'Votes',
+                data: [data.votes.yes, data.votes.no],
+                backgroundColor: ['#4caf50', '#f44336']
+              }]
+            },
+            options: {
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  precision: 0,
+                  stepSize: 1
+                }
+              },
+              plugins: {
+                legend: { display: false }
+              }
+            }
+          });
+        })
+        .catch(() => {
+          questionEl.textContent = 'Failed to load results';
+        });
+    }
+  </script>
+</body>
+</html>
